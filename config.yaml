@@ -1,0 +1,241 @@
+# Capture Detector — find processes that screenshot / record the screen
+
+output_dir: alerts
+poll_interval: 0.5
+
+# When a capture tool is detected, save a forensic screenshot of YOUR screen
+# (so you have evidence of what was visible). Set false to only log.
+evidence_snapshot: true
+
+# Also watch process command lines for capture-related flags (ffmpeg gdigrab, etc.)
+scan_command_lines: true
+
+# Built-in + common tools (names are matched case-insensitively; .exe optional)
+# Add / remove names for your environment.
+known_capture_processes:
+  # Windows built-in
+  - ScreenClippingHost.exe      # Win+Shift+S
+  - SnippingTool.exe
+  - SnipOverlay.exe
+  - ScreenSketch.exe
+  - GameBar.exe                 # Xbox Game Bar
+  - GameBarFTServer.exe
+  - GameBarPresenceWriter.exe
+  - XboxPcAppFT.exe
+  # Popular recorders / screenshot tools
+  - obs64.exe
+  - obs32.exe
+  - obs.exe
+  - ShareX.exe
+  - Greenshot.exe
+  - Lightshot.exe
+  - PicPick.exe
+  - FastStoneCapture.exe
+  - Screenshot.exe
+  - bandicam.exe
+  - Bandicam.exe
+  - camtasia.exe
+  - CamtasiaStudio.exe
+  - CamRecorder.exe
+  - fraps.exe
+  - Action.exe                  # Mirillis Action
+  - nvidia share.exe
+  - NVIDIA Share.exe
+  - nvsphelper64.exe
+  - NVIDIA GeForce Experience.exe
+  - RadeonSoftware.exe
+  - amdow.exe                   # AMD ReLive
+  - Discord.exe                 # can stream/share screen (noisy — remove if needed)
+  - Zoom.exe
+  - Teams.exe
+  - ms-teams.exe
+  - AnyDesk.exe
+  - TeamViewer.exe
+  - RustDesk.exe
+  - chrome.exe                  # noisy; only flagged if cmdline looks like capture
+  - msedge.exe
+  - firefox.exe
+
+# Only flag browsers / chat apps when cmdline matches a capture pattern
+cmdline_only_processes:
+  - chrome.exe
+  - msedge.exe
+  - firefox.exe
+  - Discord.exe
+  - Zoom.exe
+  - Teams.exe
+  - ms-teams.exe
+
+# Substrings in process command lines that suggest capture/recording
+# Keep these specific — broad tokens like plain "ffmpeg" false-flag package installs.
+cmdline_patterns:
+  - gdigrab
+  - desktopduplication
+  - duplicateoutput
+  - x11grab
+  - -f dshow
+  - screen-capture-recorder
+  - screen-capture
+  - screen_capture
+  - screencapture
+  - Windows.Graphics.Capture
+  - graphicscapture
+  - scrcpy
+  - ffmpeg.exe
+  - \ffmpeg
+  - /ffmpeg
+  - ffmpeg -f
+  - ffmpeg -i
+
+# Window title / class substrings that suggest an active capture UI
+window_title_patterns:
+  - snipping
+  - screen sketch
+  - screen clipping
+  - sharex
+  - obs studio
+  - recording
+  - screen capture
+  - capturing your screen
+  - you are sharing
+  - presenting
+  - game bar
+
+# --- Advanced sensors (catch renamed / sneaky capture) -------------------------
+advanced:
+  enabled: true
+  # DXGI Desktop Duplication + Graphics Capture Server via ETW (needs Admin)
+  etw: true
+  # Flag processes that loaded Graphics Capture DLLs (works without Admin)
+  module_scan: true
+  # Detect PrintScreen / tool → clipboard bitmap
+  clipboard: true
+  # Watch Pictures\Screenshots for Win+PrtScn file saves
+  screenshots_folder: true
+  # 100ms pulse for ScreenClippingHost (Win+Shift+S is too brief for normal poll)
+  fast_win_shot: true
+  # Match capture-related window class names
+  window_classes: true
+  session_name: CaptureDetectorETW
+  activity_timeout_sec: 4.0
+  clipboard_min_bytes: 20000
+  screenshot_sticky_sec: 6.0
+  fast_poll_sec: 0.1
+  capture_dlls:
+    - graphicscapture.dll
+    - windows.graphics.capture.dll
+  window_class_patterns:
+    - screenclipping
+    - snippingtool
+    - snipoverlay
+    - windows.fullscreencapture
+  win_shot_procs:
+    - ScreenClippingHost.exe
+    - SnippingTool.exe
+    - SnipOverlay.exe
+    - ScreenSketch.exe
+  # Leave empty to auto-detect Pictures\Screenshots (+ OneDrive)
+  screenshot_dirs: []
+  # Skip these when scoring advanced module/ETW/clipboard hits
+  allowlist:
+    - dwm.exe
+    - csrss.exe
+    - winlogon.exe
+    - services.exe
+    - lsass.exe
+    - svchost.exe
+    - fontdrvhost.exe
+    - sihost.exe
+    - taskhostw.exe
+    - runtimebroker.exe
+    - shellexperiencehost.exe
+    - startmenuexperiencehost.exe
+    - searchhost.exe
+    - textinputhost.exe
+    - systemsettings.exe
+    - applicationframehost.exe
+    - explorer.exe
+
+# --- Keylogger detection -------------------------------------------------------
+keylogger:
+  enabled: true
+  scan_modules: true
+  # Keyboard device handle scan is best-effort (works better elevated)
+  scan_keyboard_handles: true
+  sticky_sec: 8.0
+  poll_sec: 1.0
+  known_processes:
+    - keylogger.exe
+    - keylog.exe
+    - refog.exe
+    - actualkeylogger.exe
+    - kidlogger.exe
+    - revealerkeylogger.exe
+    - spyrix.exe
+    - ardamax.exe
+    - perfectkeylogger.exe
+    - staffcop.exe
+    - softactivity.exe
+    - hoverwatch.exe
+    - mspy.exe
+    - ghostkeylogger.exe
+    - keycapture.exe
+    - inputlogger.exe
+    - kbhook.exe
+    - keyboardhook.exe
+  cmdline_patterns:
+    - keylogger
+    - key-logger
+    - key_logger
+    - keystroke log
+    - pynput
+    - import keyboard
+    - keyboard.hook
+    - keyboard.on_press
+    - getasynckeystate
+    - setwindowshookex
+    - wh_keyboard
+    - installkeybdhook
+    - keyhistory
+    - pyxhook
+    - keylog.py
+    - \keylog.exe
+  path_patterns:
+    - keylog
+    - keylogger
+    - keystroke
+    - kbdlog
+    - inputlogger
+  hook_dlls:
+    - interception.dll
+    - keyboardhook.dll
+    - kbdhook.dll
+    - keyhook.dll
+    - keylog.dll
+    - keylogger.dll
+  # Accessibility / remapping tools that legitimately hook the keyboard
+  allowlist:
+    - textinputhost.exe
+    - ctfmon.exe
+    - tabtip.exe
+    - osk.exe
+    - narrator.exe
+    - magnify.exe
+    - explorer.exe
+    - dwm.exe
+    - csrss.exe
+    - winlogon.exe
+    - services.exe
+    - lsass.exe
+    - svchost.exe
+    - runtimebroker.exe
+    - searchhost.exe
+    - shellexperiencehost.exe
+    - startmenuexperiencehost.exe
+    - powertoys.exe
+    - powertoys.keyboardmanagerengine.exe
+    - autohotkey.exe
+    - autohotkey64.exe
+    - autohotkey32.exe
+    - phraseexpress.exe
+    - espanso.exe
